@@ -25,43 +25,22 @@ if ($PSScriptRoot) {
     # Cas .exe compile : le chemin du process est l'exe lui-meme
     $SCRIPT_DIR = Split-Path -Parent ([System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName)
 }
-# Recherche TRES robuste du dossier dist (gere extractions variees, dossiers deplaces)
+# Emplacements connus uniquement : fouiller le disque prenait plusieurs minutes,
+# sans aucune fenetre a l'ecran.
 function Test-DistAt($dir) {
     return ($dir -and (Test-Path (Join-Path $dir "patcher.js")))
 }
 function Resolve-DistDir($scriptDir) {
-    # 1) Emplacements relatifs directs
     $p1 = Split-Path -Parent $scriptDir
     $p2 = if ($p1) { Split-Path -Parent $p1 } else { $null }
     foreach ($c in @(
-        (Join-Path $p1 "dist"),            # ../dist (standard)
-        (Join-Path $scriptDir "dist"),     # ./dist
-        (Join-Path $p2 "dist")             # ../../dist
+        $(if ($p1) { Join-Path $p1 "dist" }),   # ../dist (standard)
+        (Join-Path $scriptDir "dist"),          # ./dist
+        $(if ($p2) { Join-Path $p2 "dist" }),   # ../../dist
+        (Join-Path $GAMBO_HOME "dist")          # deja telecharge
     )) { if (Test-DistAt $c) { return $c } }
 
-    # 2) Recherche recursive en remontant jusqu'a 3 niveaux
-    $p3 = if ($p2) { Split-Path -Parent $p2 } else { $null }
-    $roots = @($p1, $p2, $p3) |
-             Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
-    foreach ($r in $roots) {
-        $hit = Get-ChildItem $r -Recurse -Filter "patcher.js" -File -ErrorAction SilentlyContinue |
-               Where-Object { $_.Directory.Name -eq "dist" } | Select-Object -First 1
-        if ($hit) { return $hit.Directory.FullName }
-    }
-
-    # 3) Dernier recours : chercher un Gambo-Setup\dist\patcher.js dans les dossiers usuels
-    $usual = @(
-        (Join-Path $env:USERPROFILE "Downloads"),
-        (Join-Path $env:USERPROFILE "Desktop"),
-        (Join-Path $env:USERPROFILE "Documents")
-    ) | Where-Object { Test-Path $_ }
-    foreach ($u in $usual) {
-        $hit = Get-ChildItem $u -Recurse -Filter "patcher.js" -File -ErrorAction SilentlyContinue -Depth 5 |
-               Where-Object { $_.Directory.Name -eq "dist" } | Select-Object -First 1
-        if ($hit) { return $hit.Directory.FullName }
-    }
-
-    return (Join-Path $p1 "dist")  # fallback (message d'erreur)
+    return (Join-Path $GAMBO_HOME "dist")  # sera telecharge par Ensure-Dist
 }
 
 # Repo GitHub d'ou telecharger les fichiers si dist est introuvable localement
