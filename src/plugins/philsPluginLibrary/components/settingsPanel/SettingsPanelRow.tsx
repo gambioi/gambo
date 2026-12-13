@@ -27,7 +27,7 @@ export interface SettingsPanelRowProps {
 export const SettingsPanelRow = ({ children }: SettingsPanelRowProps) => {
     return (
         <div
-            className={classes(panelClasses.actionButtons)}
+            className={classes("vc-ppl-panel-row", panelClasses.actionButtons)}
             style={{ padding: 0 }}
         >
             {children}

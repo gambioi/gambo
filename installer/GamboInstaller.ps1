@@ -69,19 +69,24 @@ $GAMBO_REPO = "gambioi/gambo"
 # Dossier PERMANENT pour les fichiers telecharges (PAS le %TEMP% qui se vide et fait crasher Discord !)
 $GAMBO_HOME = Join-Path $env:LOCALAPPDATA "Gambo"
 
-# Si dist/patcher.js est introuvable, telecharge les fichiers depuis la derniere
-# Release GitHub vers un dossier PERMANENT -> l'installer marche quoi qu'il arrive.
+# Telecharge les fichiers depuis la derniere Release GitHub vers un dossier
+# PERMANENT -> l'installer marche quoi qu'il arrive.
+# Seul un dist compile depuis les sources (package.json a cote) est garde tel quel :
+# tout autre dist trouve est une ancienne copie, la reutiliser bloquerait la mise a jour.
 function Ensure-Dist($distDir) {
-    if (Test-DistAt $distDir) { return $distDir }
+    if ((Test-DistAt $distDir) -and (Test-Path (Join-Path (Split-Path -Parent $distDir) "package.json"))) { return $distDir }
     $target = Join-Path $GAMBO_HOME "dist"
-    Write-Host "Fichiers Gambo absents -> telechargement depuis GitHub ($GAMBO_REPO)..." -ForegroundColor Yellow
+    Write-Host "Telechargement de la derniere version depuis GitHub ($GAMBO_REPO)..." -ForegroundColor Yellow
     try {
         New-Item -ItemType Directory -Force -Path $target | Out-Null
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        foreach ($f in @("patcher.js", "preload.js", "renderer.js", "renderer.css")) {
+        $files = @("patcher.js", "preload.js", "renderer.js", "renderer.css")
+        foreach ($f in $files) {
             $url = "https://github.com/$GAMBO_REPO/releases/latest/download/$f"
-            Invoke-WebRequest -Uri $url -OutFile (Join-Path $target $f) -UseBasicParsing -ErrorAction Stop
+            Invoke-WebRequest -Uri $url -OutFile (Join-Path $target "$f.new") -UseBasicParsing -ErrorAction Stop
         }
+        # Remplace seulement quand tout est la : jamais un melange de deux versions
+        foreach ($f in $files) { Move-Item (Join-Path $target "$f.new") (Join-Path $target $f) -Force -ErrorAction Stop }
         if (Test-DistAt $target) {
             Write-Host "Telechargement reussi -> $target" -ForegroundColor Green
             return $target

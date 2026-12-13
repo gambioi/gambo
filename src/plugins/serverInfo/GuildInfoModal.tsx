@@ -11,11 +11,12 @@ import { getGuildAcronym, openImageModal, openUserProfile } from "@utils/discord
 import { classes } from "@utils/misc";
 import { useAwaiter } from "@utils/react";
 import { Guild, RenderModalProps, User } from "@gambo/discord-types";
-import { findComponentByCodeLazy, findCssClassesLazy } from "@webpack";
+import { findCssClassesLazy } from "@webpack";
 import { FluxDispatcher, Forms, GuildChannelStore, GuildMemberStore, GuildRoleStore, IconUtils, Modal,openModal, Parser, PresenceStore, RelationshipStore, RestAPI, ScrollerThin, SnowflakeUtils, TabBar, Timestamp, useEffect, UserStore, UserUtils, useState, useStateFromStores } from "@webpack/common";
 
+import { UserRow } from "./UserRow";
+
 const IconClasses = findCssClassesLazy("icon", "acronym", "childWrapper");
-const FriendRow = findComponentByCodeLazy("discriminatorClass:", ".isMobileOnline", "avatarSrc:");
 
 const cl = classNameFactory("vc-gp-");
 
@@ -272,15 +273,7 @@ function UserList(type: "friends" | "blocked" | "ignored", guild: Guild, ids: st
 
     return (
         <ScrollerThin fade className={cl("scroller")}>
-            {members.map(id =>
-                <FriendRow
-                    key={id}
-                    user={UserStore.getUser(id)}
-                    status={PresenceStore.getStatus(id) || "offline"}
-                    onSelect={() => openUserProfile(id)}
-                    onContextMenu={() => { }}
-                />
-            )}
+            {members.map(id => <UserRow key={id} id={id} />)}
         </ScrollerThin>
     );
 }

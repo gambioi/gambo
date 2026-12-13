@@ -18,7 +18,7 @@
 
 import "./fixDiscordBadgePadding.css";
 
-import { _getBadges, addProfileBadge, BadgePosition, BadgeUserArgs, ProfileBadge, removeProfileBadge } from "@api/Badges";
+import { _getBadges, BadgePosition, BadgeUserArgs, ProfileBadge } from "@api/Badges";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Flex } from "@components/Flex";
 import { Heart } from "@components/Heart";
@@ -44,27 +44,26 @@ const ContributorBadge: ProfileBadge = {
     onClick: (_, { userId }) => openContributorModal(UserStore.getUser(userId))
 };
 
-// Owner-only baked badge (always on, not a toggleable plugin). Shows only on _o0's profile.
-const OWNER_ID = "976573494353616897";
-// Hosted on the gambo repo (raw.githubusercontent is CSP-allowed for images).
-const KING_ICON = "https://raw.githubusercontent.com/gambioi/gambo/master/edward.png";
-const KingBadge: ProfileBadge = {
-    id: "gambo_king_badge",
-    description: "Gambo Owner",
-    iconSrc: KING_ICON,
-    position: BadgePosition.START,
-    shouldShow: ({ userId }) => userId === OWNER_ID
-};
-
 let DonorBadges = {} as Record<string, Array<Record<"tooltip" | "badge", string>>>;
+
+const logger = new Logger("BadgeAPI");
 
 async function loadBadges(noCache = false) {
     const init = {} as RequestInit;
     if (noCache)
         init.cache = "no-cache";
 
-    DonorBadges = await fetch("https://badges.gambo.dev/badges.json", init)
-        .then(r => r.json());
+    // The badge host is optional: if it is down or unreachable, donor badges are
+    // simply absent. Letting this reject would fail start() and surface as an
+    // unhandled rejection on every launch and on every 30 minute refresh.
+    try {
+        DonorBadges = await fetch("https://badges.gambo.dev/badges.json", init)
+            .then(r => r.json());
+        return true;
+    } catch (err) {
+        logger.warn("Failed to fetch donor badges", err);
+        return false;
+    }
 }
 
 let intervalId: any;
@@ -108,7 +107,7 @@ export default definePlugin({
                     replace: "...$1.props,$&"
                 },
                 {
-                    match: /(?<=forceOpen:.{0,40}?ariaHidden:!0,)children:(?=.{0,50}?(\i)\.id)/,
+                    match: /(?<=fallbackIconSrc:.{0,50}?)children:(?=.{0,50}?(\i)\.id)/,
                     replace: "children:$1.component?$self.renderBadgeComponent({...$1}) :"
                 },
                 // handle onClick and onContextMenu
@@ -134,11 +133,11 @@ export default definePlugin({
 
     toolboxActions: {
         async "Refetch Badges"() {
-            await loadBadges(true);
+            const ok = await loadBadges(true);
             Toasts.show({
                 id: Toasts.genId(),
-                message: "Successfully refetched badges!",
-                type: Toasts.Type.SUCCESS
+                message: ok ? "Successfully refetched badges!" : "Failed to refetch badges",
+                type: ok ? Toasts.Type.SUCCESS : Toasts.Type.FAILURE
             });
         }
     },
@@ -146,8 +145,6 @@ export default definePlugin({
     userProfileBadge: ContributorBadge,
 
     async start() {
-        addProfileBadge(KingBadge);
-
         await loadBadges();
 
         clearInterval(intervalId);
@@ -155,7 +152,6 @@ export default definePlugin({
     },
 
     async stop() {
-        removeProfileBadge(KingBadge);
         clearInterval(intervalId);
     },
 

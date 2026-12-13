@@ -26,7 +26,10 @@ export default definePlugin({
         {
             find: /="ltr",orientation:\i="vertical"[^}]+?customTheme:/,
             replacement: {
-                match: /(?=function (\i)\(\i,\i,\i\)\{.{0,20}?return \i\.forwardRef\(function\(\i,\i\)\{let\{[^}]+?="ltr",orientation:)/,
+                // React 19 dropped forwardRef here: the factory now returns a plain
+                // one-argument component that destructures `ref` out of props. Both
+                // shapes are accepted so the patch survives either client.
+                match: /(?=function (\i)\(\i,\i,\i\)\{(?:.{0,30}?return \i\.forwardRef\(function\(\i,\i\)|.{0,30}?return function\(\i\))\{let\{[^}]+?="ltr",orientation:)/,
                 replace: "$self.setCreateScroller($1);"
             }
         }

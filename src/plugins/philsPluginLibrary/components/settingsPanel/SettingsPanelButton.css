@@ -1,0 +1,55 @@
+/* Discord's own panel classes are looked up by name, and when that lookup fails
+   the button renders with no class at all: the icon then has nothing bounding
+   it and grows to fill the voice panel. These sizes are a floor that holds on
+   their own, and Discord's classes still win wherever they resolve. */
+.vc-ppl-panel-button {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+
+    /* With Discord's colour class missing, the Button falls back to its brand
+       fill and these read as blurple blobs instead of the quiet controls that
+       sit beside the mic and headset. */
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    color: var(--interactive-normal);
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.vc-ppl-panel-button:hover {
+    background: var(--background-modifier-hover, rgb(255 255 255 / 8%));
+    color: var(--interactive-hover, #fff);
+}
+
+.vc-ppl-panel-button:active {
+    background: var(--background-modifier-active, rgb(255 255 255 / 12%));
+}
+
+.vc-ppl-panel-icon {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    color: currentcolor;
+}
+
+/* Same floor for the row and the panel: without Discord's classes the buttons
+   would stack and stretch instead of sitting side by side. */
+.vc-ppl-panel-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+
+.vc-ppl-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}

@@ -16,25 +16,24 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { Settings } from "@api/Settings";
+import ErrorBoundary from "@components/ErrorBoundary";
 import { Flex } from "@components/Flex";
 import { AudioSourceSelect, OpenScreenshareSettingsButton } from "@plugins/betterScreenshare.desktop/components";
-import { PluginInfo } from "@plugins/betterScreenshare.desktop/constants";
 import { screenshareStore } from "@plugins/betterScreenshare.desktop/stores";
 import { SettingsModalCard, SettingsModalCardItem } from "@plugins/philsPluginLibrary";
 import { React } from "@webpack/common";
 
 import Plugin from "..";
 
-const ReplacedStreamSettings = () => {
+const StreamSettingsCards = ErrorBoundary.wrap(() => {
     const { use } = screenshareStore;
 
     const { audioSourceEnabled, setAudioSourceEnabled } = use();
 
-    const cardProps = { style: { border: "1px solid var(--primary-800)" } };
+    const cardProps = { style: { border: "1px solid var(--primary-800)", flex: 1 } };
 
     return (
-        <div style={{ margin: "1em", display: "flex", flexDirection: "column", gap: "1em" }}>
+        <div style={{ margin: "1em", display: "flex", gap: "1em" }}>
             <SettingsModalCard cardProps={cardProps} title="Stream Settings">
                 <SettingsModalCardItem>
                     <Flex flexDirection="column">
@@ -56,42 +55,21 @@ const ReplacedStreamSettings = () => {
             </SettingsModalCard>
         </div>
     );
-};
+}, { noop: true });
 
-export function replacedSubmitFunction(fn) { // This is used to hook over the new OnSubmit function instead of implementing an OnClick function
-    return (...args) => {
-        // Patchers only do anything on real Discord desktop (native conn). On Vesktop they
-        // no-op; never let them block the actual submit.
-        try {
-            const { screensharePatcher, screenshareAudioPatcher } = Plugin;
-            if (screensharePatcher) {
-                screensharePatcher.forceUpdateTransportationOptions();
-                if (screensharePatcher.connection?.connectionState === "CONNECTED")
-                    screensharePatcher.forceUpdateDesktopSourceOptions();
-            }
-            if (screenshareAudioPatcher)
-                screenshareAudioPatcher.forceUpdateTransportationOptions();
-        } catch { /* don't break Go Live */ }
-        return fn(...args);
-    };
-}
+export const StreamSettings = () => <StreamSettingsCards />;
 
-export function GoLivePanelWrapper({ children }: { children: React.JSX.Element; }) {
-    // Defensive: on Vesktop the Go-Live modal structure differs and pushing into it throws,
-    // which makes the screen-source picker fail to open. Never break the modal — fall back
-    // to the original children on any error.
+export function onStreamSubmit() {
+    // Patchers only do anything on real Discord desktop (native conn). On Vesktop they
+    // no-op; never let them block the actual submit.
     try {
-        if (!children) return children;
-
-        const { hideDefaultSettings } = Settings.plugins[PluginInfo.PLUGIN_NAME];
-        if (hideDefaultSettings)
-            return <ReplacedStreamSettings />;
-
-        if (Array.isArray(children?.props?.children))
-            children.props.children.push(<ReplacedStreamSettings />);
-
-        return children;
-    } catch {
-        return children;
-    }
+        const { screensharePatcher, screenshareAudioPatcher } = Plugin;
+        if (screensharePatcher) {
+            screensharePatcher.forceUpdateTransportationOptions();
+            if (screensharePatcher.connection?.connectionState === "CONNECTED")
+                screensharePatcher.forceUpdateDesktopSourceOptions();
+        }
+        if (screenshareAudioPatcher)
+            screenshareAudioPatcher.forceUpdateTransportationOptions();
+    } catch { /* don't break Go Live */ }
 }

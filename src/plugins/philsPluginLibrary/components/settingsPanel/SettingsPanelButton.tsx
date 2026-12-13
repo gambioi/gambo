@@ -16,6 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import "./SettingsPanelButton.css";
+
 import { Button } from "@components/Button";
 import { panelClasses } from "@plugins/philsPluginLibrary";
 import { classes } from "@utils/misc";
@@ -30,10 +32,10 @@ export const SettingsPanelButton = (props: SettingsPanelButtonProps) => {
     return (
         <Button
             size="small"
-            className={classes(panelClasses.button, panelClasses.buttonColor)}
+            className={classes("vc-ppl-panel-button", panelClasses.button, panelClasses.buttonColor)}
             {...props}
         >
-            {props.icon && <props.icon className={classes(panelClasses.buttonIcon)} />}
+            {props.icon && <props.icon className={classes("vc-ppl-panel-icon", panelClasses.buttonIcon)} />}
         </Button>
     );
 };

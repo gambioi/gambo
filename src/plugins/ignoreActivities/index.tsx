@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { NavContextMenuPatchCallback } from "@api/ContextMenu";
 import { definePluginSettings } from "@api/Settings";
 import { getUserSettingLazy } from "@api/UserSettings";
 import ErrorBoundary from "@components/ErrorBoundary";
@@ -12,7 +13,7 @@ import CustomRpcPlugin from "@plugins/customRPC";
 import { Devs } from "@utils/constants";
 import { Margins } from "@utils/margins";
 import definePlugin, { OptionType } from "@utils/types";
-import { Button, Forms, RunningGameStore, showToast, TextArea, Toasts, Tooltip, useEffect, useState } from "@webpack/common";
+import { Button, FluxDispatcher, Forms, Menu, RunningGameStore, showToast, TextArea, Toasts, Tooltip, useEffect, useState } from "@webpack/common";
 
 const enum ActivitiesTypes {
     Game,
@@ -142,6 +143,58 @@ function IdsListComponent(props: { setValue: (value: string) => void; }) {
     );
 }
 
+interface RawGame {
+    id?: string;
+    exePath: string;
+    name: string;
+}
+
+interface ContextMenuProps {
+    rawGame: RawGame;
+}
+
+// Discord moved the per-game toggle out of the registered games row and into its overflow menu.
+const registeredGameOverflowContextMenuPatch: NavContextMenuPatchCallback = (children, { rawGame }: ContextMenuProps) => {
+    const s = settings.use(["ignoredActivities"]);
+    const { ignoredActivities } = s;
+
+    const id = rawGame.id ?? rawGame.exePath;
+    const isCurrentlyIgnored = ignoredActivities.some(act => act.id === id);
+
+    function handleToggleActivity() {
+        const activity: IgnoredActivity = {
+            id,
+            name: rawGame.name,
+            type: ActivitiesTypes.Game
+        };
+
+        const ignoredActivityIndex = settings.store.ignoredActivities.findIndex(act => act.id === activity.id);
+        const isGettingIgnored = ignoredActivityIndex === -1;
+
+        if (isGettingIgnored) settings.store.ignoredActivities.push(activity);
+        else settings.store.ignoredActivities.splice(ignoredActivityIndex, 1);
+
+        const game = RunningGameStore.getRunningGames().find(game => game.id === rawGame.id || game.exePath === rawGame.exePath)!;
+        const isDetectionEnabled = RunningGameStore.isDetectionEnabled(game);
+
+        if (!isGettingIgnored && !isDetectionEnabled) {
+            FluxDispatcher.dispatch({
+                type: "RUNNING_GAME_TOGGLE_DETECTION",
+                game
+            });
+        }
+    }
+
+    children.push(
+        <Menu.MenuCheckboxItem
+            id="ignore-activities-toggle-activity"
+            label="Enable Activity"
+            checked={!isCurrentlyIgnored}
+            action={handleToggleActivity}
+        />
+    );
+};
+
 const settings = definePluginSettings({
     importCustomRPC: {
         type: OptionType.COMPONENT,
@@ -252,13 +305,6 @@ export default definePlugin({
                 replace: (m, runningGames) => `${m}${runningGames}=${runningGames}.filter(({id,name})=>$self.isActivityNotIgnored({type:0,application_id:id,name}));`
             }
         },
-        {
-            find: "#{intl::SETTINGS_GAMES_TOGGLE_OVERLAY}",
-            replacement: {
-                match: /(\i)&&!\i\|\|\i\?null(?<=(\i)\.verified&&.+?)/,
-                replace: "$self.renderToggleGameActivityButton($2,$1),$&"
-            }
-        },
 
         // Activities from the apps launcher in the bottom right of the chat bar
         {
@@ -269,6 +315,10 @@ export default definePlugin({
             }
         }
     ],
+
+    contextMenus: {
+        "registered-game-overflow-menu": registeredGameOverflowContextMenuPatch
+    },
 
     async start() {
         if (settings.store.ignoredActivities.length !== 0) {
@@ -297,16 +347,6 @@ export default definePlugin({
         }
 
         return true;
-    },
-
-    renderToggleGameActivityButton(props: { id?: string; name: string, exePath: string; }, nowPlaying: boolean) {
-        return (
-            <ErrorBoundary noop>
-                <div style={{ marginLeft: 12, zIndex: 0 }}>
-                    {ToggleActivityComponent({ id: props.id ?? props.exePath, name: props.name, type: ActivitiesTypes.Game }, nowPlaying)}
-                </div>
-            </ErrorBoundary>
-        );
     },
 
     renderToggleActivityButton(props: { id: string; name: string; }) {

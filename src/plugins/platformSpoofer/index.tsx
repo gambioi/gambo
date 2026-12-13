@@ -53,7 +53,7 @@ export default definePlugin({
                     replace: "false"
                 },
                 {
-                    match: /(?<="GatewaySocket"\)\}\),properties:)(\i)/,
+                    match: /(?<=\{token:\i,capabilities:\d+,properties:)(\i)/,
                     replace: "{...$1,...$self.getPlatform(true)}"
                 },
             ]

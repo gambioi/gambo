@@ -6,11 +6,11 @@
 
 import { Settings } from "@api/Settings";
 import { traceFunctionWithResults } from "@debug/Tracer";
+import { WebpackRequire } from "@gambo/discord-types/webpack";
 import { makeLazy } from "@utils/lazy";
 import { Logger } from "@utils/Logger";
 import { interpolateIfDefined } from "@utils/misc";
 import { Patch, PatchReplacement } from "@utils/types";
-import { WebpackRequire } from "@gambo/discord-types/webpack";
 
 import { AnyModuleFactory, AnyWebpackRequire, MaybePatchedModuleFactory, PatchedModuleFactory } from "./types";
 import { _blacklistBadModules, _initWebpack, factoryListeners, findModuleFactory, moduleListeners, waitForSubscriptions, wreq } from "./webpack";
@@ -204,7 +204,32 @@ define(Function.prototype, "m", {
 
             // Overwrite Webpack's defineExports function to define the export descriptors configurable.
             // This is needed so we can later blacklist specific exports from Webpack search by making them non-enumerable
-            this.d = function (exports, definition) {
+            //
+            // The signature is not assumed: Discord's bundler calls this as
+            // d(exports, {}, definition), with the getters in the last argument,
+            // and reading the second one defines nothing at all — which leaves
+            // modules without their exports and takes the client down. So the
+            // original runs against a probe object and whatever it defined there
+            // is copied over, configurable.
+            const originalDefine = this.d as ((exports: object, ...rest: any[]) => void) | undefined;
+
+            this.d = function (this: AnyWebpackRequire, exports: object, ...rest: any[]) {
+                if (typeof originalDefine === "function") {
+                    const probe = {};
+                    originalDefine.apply(this, [probe, ...rest]);
+
+                    for (const key of Reflect.ownKeys(probe)) {
+                        if (Object.hasOwn(exports, key)) continue;
+
+                        const descriptor = Object.getOwnPropertyDescriptor(probe, key)!;
+                        Object.defineProperty(exports, key, { ...descriptor, enumerable: true, configurable: true });
+                    }
+
+                    return;
+                }
+
+                // Nothing to delegate to: fall back to the classic two-argument form.
+                const definition = rest[0];
                 for (const key in definition) {
                     if (Object.hasOwn(definition, key) && !Object.hasOwn(exports, key)) {
                         Object.defineProperty(exports, key, {
@@ -214,7 +239,7 @@ define(Function.prototype, "m", {
                         });
                     }
                 }
-            };
+            } as AnyWebpackRequire["d"];
         };
     }
 });

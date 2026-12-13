@@ -41,16 +41,27 @@ export function patchConnectionHeadsetTransportOptions(
     if (!connection.conn) return { oldSetTransportOptions: (() => void 0) as any, forceUpdateTransportationOptions: () => void 0 };
     const oldSetTransportOptions = connection.conn.setTransportOptions;
 
+    // Discord's own last transport options, snapshotted BEFORE we mutate them.
+    // forceUpdate must rebuild a COMPLETE object from this: calling the native
+    // setTransportOptions with only our overrides leaves automaticGainControl /
+    // noiseSuppression / echoCancellation undefined, which turns them OFF.
+    let lastRealOptions: Record<string, any> | null = null;
+
     connection.conn.setTransportOptions = function (this: any, options: Record<string, any>) {
+        lastRealOptions = { ...options };
         const overrides = getHeadsetTransportOptions(get);
         Object.assign(options, overrides);
         return Reflect.apply(oldSetTransportOptions, this, [options]);
     };
 
     const forceUpdateTransportationOptions = () => {
-        const overrides = getHeadsetTransportOptions(get);
-        logger?.info("Headset Transport Overrides", overrides);
-        oldSetTransportOptions(overrides);
+        // No snapshot yet → sending only our overrides would disable Discord's
+        // audio processing. Skip; the hook applies them on the next real call.
+        if (!lastRealOptions) return;
+
+        const transportOptions = { ...lastRealOptions, ...getHeadsetTransportOptions(get) };
+        logger?.info("Headset Transport Overrides", transportOptions);
+        oldSetTransportOptions(transportOptions);
     };
 
     return { oldSetTransportOptions, forceUpdateTransportationOptions };

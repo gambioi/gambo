@@ -18,9 +18,8 @@
 
 import { Card } from "@components/Card";
 import { Switch } from "@components/Switch";
+import { ensurePhilModernStyle } from "@plugins/philsPluginLibrary/styles/modern";
 import React from "react";
-
-import { ensurePhilModernStyle } from "../../styles/modern";
 
 export interface SettingsModalItemProps extends Pick<React.ComponentProps<"div">,
     | "children"> {

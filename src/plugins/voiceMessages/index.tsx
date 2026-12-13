@@ -25,6 +25,7 @@ import { Link } from "@components/Link";
 import { Paragraph } from "@components/Paragraph";
 import { Devs } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
+import { Logger } from "@utils/Logger";
 import { Margins } from "@utils/margins";
 import { useAwaiter } from "@utils/react";
 import definePlugin from "@utils/types";
@@ -41,6 +42,8 @@ import { VoicePreview } from "./VoicePreview";
 import { VoiceRecorderWeb } from "./WebRecorder";
 
 const CloudUpload: typeof TCloudUpload = findLazy(m => m.prototype?.trackUploadFinished);
+
+const logger = new Logger("VoiceMessages");
 
 export const cl = classNameFactory("vc-vmsg-");
 export type VoiceRecorder = ComponentType<{
@@ -109,40 +112,48 @@ const EMPTY_META: AudioMetadata = {
 };
 
 function sendAudio(blob: Blob, meta: AudioMetadata) {
-    const channelId = SelectedChannelStore.getChannelId();
-    const reply = PendingReplyStore.getPendingReply(channelId);
-    if (reply) FluxDispatcher.dispatch({ type: "DELETE_PENDING_REPLY", channelId });
+    // Anything throwing here runs inside a React onClick, so an uncaught error
+    // takes down the whole view with Discord's "Something went wrong" boundary.
+    // Catch it instead: surface a toast and log the real cause.
+    try {
+        const channelId = SelectedChannelStore.getChannelId();
+        const reply = PendingReplyStore.getPendingReply(channelId);
+        if (reply) FluxDispatcher.dispatch({ type: "DELETE_PENDING_REPLY", channelId });
 
-    const upload = new CloudUpload({
-        file: new File([blob], "voice-message.ogg", { type: "audio/ogg; codecs=opus" }),
-        isThumbnail: false,
-        platform: CloudUploadPlatform.WEB,
-    }, channelId);
+        const upload = new CloudUpload({
+            file: new File([blob], "voice-message.ogg", { type: "audio/ogg; codecs=opus" }),
+            isThumbnail: false,
+            platform: CloudUploadPlatform.WEB,
+        }, channelId);
 
-    upload.on("complete", () => {
-        RestAPI.post({
-            url: Constants.Endpoints.MESSAGES(channelId),
-            body: {
-                flags: 1 << 13,
-                channel_id: channelId,
-                content: "",
-                nonce: SnowflakeUtils.fromTimestamp(Date.now()),
-                sticker_ids: [],
-                type: 0,
-                attachments: [{
-                    id: "0",
-                    filename: upload.filename,
-                    uploaded_filename: upload.uploadedFilename,
-                    waveform: meta.waveform,
-                    duration_secs: meta.duration,
-                }],
-                message_reference: reply ? MessageActions.getSendMessageOptionsForReply(reply)?.messageReference : null,
-            }
+        upload.on("complete", () => {
+            RestAPI.post({
+                url: Constants.Endpoints.MESSAGES(channelId),
+                body: {
+                    flags: 1 << 13,
+                    channel_id: channelId,
+                    content: "",
+                    nonce: SnowflakeUtils.fromTimestamp(Date.now()),
+                    sticker_ids: [],
+                    type: 0,
+                    attachments: [{
+                        id: "0",
+                        filename: upload.filename,
+                        uploaded_filename: upload.uploadedFilename,
+                        waveform: meta.waveform,
+                        duration_secs: meta.duration,
+                    }],
+                    message_reference: reply ? MessageActions.getSendMessageOptionsForReply(reply)?.messageReference : null,
+                }
+            });
         });
-    });
-    upload.on("error", () => showToast("Failed to upload voice message", Toasts.Type.FAILURE));
+        upload.on("error", () => showToast("Failed to upload voice message", Toasts.Type.FAILURE));
 
-    upload.upload();
+        upload.upload();
+    } catch (err: any) {
+        logger.error("sendAudio failed", err);
+        showToast("Voice message failed: " + (err?.message ?? String(err)), Toasts.Type.FAILURE);
+    }
 }
 
 function useObjectUrl() {

@@ -1,0 +1,91 @@
+/* Defaults are overwritten from plugin settings on start. */
+:root {
+    --lys-blur: 30px;
+    --lys-scrim: 0.4;
+    --lys-chatblur: 0px;
+    --lys-sat: 180%;
+    --lys-popout: 0.95;
+    --lys-squircle: url("#vc-lys-squircle");
+}
+
+.vc-lys-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* The app has to float above the canvas, and its own base fill is already made
+   translucent by the runtime palette rewrite. */
+.vc-lys #app-mount {
+    position: relative;
+    z-index: 1;
+    background: transparent;
+}
+
+/* ---- iOS materials ---------------------------------------------------- */
+
+.vc-lys nav[class*="guilds_"],
+.vc-lys [class*="sidebar_"],
+.vc-lys aside[class*="container_"],
+.vc-lys [class*="members_"],
+.vc-lys [class*="privateChannels_"],
+.vc-lys [class*="panels_"] {
+    backdrop-filter: blur(var(--lys-blur)) saturate(var(--lys-sat));
+}
+
+/* The lilies are white and sit behind the message column. The veil stays light
+   so the photo keeps its detail; legibility comes from the shadow below. */
+.vc-lys [class*="chatContent_"],
+.vc-lys [class*="messagesWrapper_"],
+.vc-lys [class*="chat_"] > [class*="content_"] {
+    background: rgb(0 0 0 / var(--lys-scrim));
+    backdrop-filter: blur(var(--lys-chatblur)) saturate(var(--lys-sat));
+}
+
+.vc-lys [class*="messageContent_"],
+.vc-lys [class*="username_"],
+.vc-lys [class*="timestamp_"],
+.vc-lys [class*="title_"] {
+    text-shadow: 0 1px 3px rgb(0 0 0 / 90%), 0 0 10px rgb(0 0 0 / 55%);
+}
+
+/* Raised surfaces have content behind them, so they must stay close to opaque
+   or their text collides with it. Targeted by ARIA role: Discord's class names
+   carry a per-build hash, roles do not. */
+.vc-lys [role="dialog"],
+.vc-lys [role="menu"],
+.vc-lys [role="listbox"],
+.vc-lys [role="tooltip"] {
+    background-color: rgb(12 12 14 / var(--lys-popout)) !important;
+    backdrop-filter: blur(var(--lys-blur)) saturate(var(--lys-sat));
+}
+
+/* ---- iOS app icons ---------------------------------------------------- */
+
+/* A superellipse, not a rounded rectangle: border-radius leaves visibly
+   tighter corners than an iOS icon. The path is generated in index.tsx. */
+.vc-lys-squircle [class*="wrapper_"] > [class*="childWrapper_"],
+.vc-lys-squircle [class*="guilds_"] [class*="avatar_"],
+.vc-lys-squircle [class*="guilds_"] img[class*="icon"],
+.vc-lys-squircle [class*="avatar_"] img,
+.vc-lys-squircle img[class*="avatar_"] {
+    clip-path: var(--lys-squircle);
+    border-radius: 0;
+}
+
+.vc-lys-squircle [class*="guilds_"] [class*="listItem_"] {
+    filter: drop-shadow(0 6px 14px rgb(0 0 0 / 55%)) drop-shadow(0 1px 2px rgb(0 0 0 / 60%));
+}
+
+/* ---- type ------------------------------------------------------------- */
+
+/* SF Pro is absent on Windows and is not redistributable, so the realistic
+   target here is Segoe UI Variable. No webfont is shipped. */
+.vc-lys {
+    --font-primary: -apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", inter, system-ui, sans-serif;
+    --font-display: var(--font-primary);
+}

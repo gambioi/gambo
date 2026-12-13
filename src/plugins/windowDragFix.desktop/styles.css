@@ -1,0 +1,12 @@
+/* Insets keep the strip clear of the back/forward arrows on the left and the
+   inbox / help / minimise / maximise / close buttons on the right. The top
+   offset leaves the window's resize border alone. */
+.vc-wdf-strip {
+    position: fixed;
+    top: 4px;
+    left: 80px;
+    right: 240px;
+    height: 24px;
+    z-index: 100000;
+    -webkit-app-region: drag;
+}

@@ -19,7 +19,7 @@
 import { PluginInfo } from "@plugins/betterScreenshare.desktop/constants";
 import { openScreenshareModal } from "@plugins/betterScreenshare.desktop/modals";
 import { ScreenshareAudioPatcher, ScreensharePatcher } from "@plugins/betterScreenshare.desktop/patchers";
-import { GoLivePanelWrapper, replacedSubmitFunction } from "@plugins/betterScreenshare.desktop/patches";
+import { onStreamSubmit, StreamSettings } from "@plugins/betterScreenshare.desktop/patches";
 import { initScreenshareAudioStore, initScreenshareStore } from "@plugins/betterScreenshare.desktop/stores";
 import { addSettingsPanelButton, Emitter, removeSettingsPanelButton, ScreenshareSettingsIcon } from "@plugins/philsPluginLibrary";
 import { Devs } from "@utils/constants";
@@ -32,18 +32,18 @@ export default definePlugin({
     dependencies: ["PhilsPluginLibrary"],
     patches: [
         {
-            find: ':"go-live-modal"',
-            replacement: {
-                match: /function (\i)\((.{1,20})\)\{.{0,300}null==.{0,50}\?(\(0,.{1,10}\.jsxs?\)\(.{1,50}\..{1,10},{).{0,500}channel:.{0,20}}}\)/,
-                replace: "$self.GoLivePanelWrapper($1,$2,$3)"
-            }
-        },
-        {
-            find: ".STREAM_FPS_OPTION.",
-            replacement: {
-                match: /,onSubmit:function\(\){/,
-                replace: ",onSubmit:function(){$self.replacedSubmitFunction(arguments[0]);"
-            }
+            find: "Using uninitialized GoLiveModalContextDispatch",
+            replacement: [
+                {
+                    // Add our settings below the footer that holds the stream settings and the start button
+                    match: /\{align:"right"\}\)\]\}\)\]\}\),\i&&\(0,\i\.jsx\)\("div",\{className:\i\.\i,children:\(0,\i\.jsx\)\(\i,\{onClose:\i\}\)\}\)/,
+                    replace: "$&,$self.StreamSettings()"
+                },
+                {
+                    match: /(?<=useCallback\(async \i=>\{)(?=\i\.\i\.updateSetting\(\i\.notifyFriends\))/,
+                    replace: "$self.onStreamSubmit();"
+                }
+            ]
         }
     ],
     start(): void {
@@ -71,6 +71,6 @@ export default definePlugin({
     toolboxActions: {
         "Open Screenshare Settings": openScreenshareModal
     },
-    GoLivePanelWrapper,
-    replacedSubmitFunction
+    StreamSettings,
+    onStreamSubmit
 });

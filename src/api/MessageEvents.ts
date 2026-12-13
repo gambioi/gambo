@@ -32,6 +32,7 @@ export interface MessageObject {
 
 export interface MessageReplyOptions {
     messageReference: Message["messageReference"];
+    stickerIds?: string[];
     allowedMentions?: {
         parse: Array<string>;
         repliedUser: boolean;

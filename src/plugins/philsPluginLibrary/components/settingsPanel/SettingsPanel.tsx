@@ -17,6 +17,7 @@
 */
 
 import { panelClasses } from "@plugins/philsPluginLibrary/discordModules";
+import { classes } from "@utils/misc";
 import { React } from "@webpack/common";
 
 
@@ -27,7 +28,7 @@ export interface SettingsPanelProps {
 export const SettingsPanel = ({ children }: SettingsPanelProps) => {
     return (
         <div
-            className={panelClasses.container}>
+            className={classes("vc-ppl-panel", panelClasses.container)}>
             {children}
         </div>
     );

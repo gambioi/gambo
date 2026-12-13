@@ -5,10 +5,13 @@
  */
 
 import * as t from "@gambo/discord-types";
-import { filters, findByCodeLazy, findExportedComponentLazy, mapMangledModuleLazy } from "@webpack";
+import { filters, findByCodeLazy, mapMangledModuleLazy } from "@webpack";
 
-export const Modal: t.Modal = findExportedComponentLazy("Modal");
-export const ConfirmModal: t.ConfirmModal = findExportedComponentLazy("ConfirmModal");
+// Matched on code, not on the export name: this client also exports a
+// sectioned-list modal under the name "Modal", and picking that one silently
+// drops `children` because its body comes from `sections`/`renderRow` instead.
+export const Modal: t.Modal = findByCodeLazy("leadingLayout:", "actions:", ".message");
+export const ConfirmModal: t.ConfirmModal = findByCodeLazy("actionBarInput:", '"critical"', '"secondary');
 
 // Modal key: "Media Viewer Modal"
 export const openMediaModal: (props: t.MediaModalProps) => void = findByCodeLazy("hasMediaOptions", "shouldHideMediaOptions");

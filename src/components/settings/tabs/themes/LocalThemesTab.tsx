@@ -76,7 +76,7 @@ function PublishGamboSection() {
                         {isPublishing ? "Publication…" : "Publier la mise à jour"}
                     </Button>
                     {done && (
-                        <Button color={Button.Colors.GREEN} onClick={relaunch}>
+                        <Button variant="positive" onClick={relaunch}>
                             Redémarrer pour appliquer
                         </Button>
                     )}

@@ -44,7 +44,7 @@ const settings = definePluginSettings({
     }
 });
 
-function showToast(type: number, message: string) {
+function showToast(type: string, message: string) {
     Toasts.show({ id: Toasts.genId(), type, message, options: { position: Toasts.Position.BOTTOM } });
 }
 

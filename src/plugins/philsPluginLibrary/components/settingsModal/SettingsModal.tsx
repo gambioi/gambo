@@ -16,15 +16,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { BaseText } from "@components/BaseText";
 import { Button } from "@components/Button";
 import { Flex } from "@components/Flex";
 import { ContributorAuthorSummary } from "@plugins/philsPluginLibrary/components/ContributorAuthorSummary";
 import { Author, Contributor } from "@plugins/philsPluginLibrary/types";
+import { ensurePhilModernStyle } from "@plugins/philsPluginLibrary/styles/modern";
 import { ModalCloseButton, ModalContent, ModalFooter, ModalHeader, ModalRoot } from "@utils/modal";
 import React, { JSX } from "react";
-
-import { ensurePhilModernStyle } from "../../styles/modern";
 
 
 export interface SettingsModalProps extends React.ComponentProps<typeof ModalRoot> {
